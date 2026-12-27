@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#7B0018">
+  <meta name="description" content="เว็บแอปพลิเคชันออกแบบ สแกน และตรวจกระดาษคำตอบ OMR สำหรับโครงการสังคมวิชาการครั้งที่ 6 (Academic Society Project 6) สาขาวิชาสังคมศึกษา คณะครุศาสตร์ มหาวิทยาลัยราชภัฏสวนสุนันทา">
+  <title>SA6 OMR — ระบบตรวจกระดาษคำตอบ โครงการสังคมวิชาการครั้งที่ 6</title>
+
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Google Fonts: Prompt & Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- ไลบรารีผ่าน CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <!-- OpenCV.js (โหลดแบบ async เพื่อไม่ให้หน่วงการเปิดหน้าแรก) -->
+  <script async src="https://docs.opencv.org/4.10.0/opencv.js"></script>
+</head>
+<body>
+
+  <!-- Loading Screen -->
+  <div id="loadingScreen" class="loading-screen">
+    <img src="assets/logo.png" alt="โลโก้โครงการสังคมวิชาการครั้งที่ 6" class="loading-logo">
+    <div style="font-family:var(--font-heading); font-size:1.15rem; font-weight:700; text-align:center;">
+      ระบบตรวจกระดาษคำตอบ OMR
+    </div>
+    <div style="font-size:0.86rem; color:var(--gold-primary); text-align:center;">
+      โครงการสังคมวิชาการครั้งที่ 6 • มรภ.สวนสุนันทา
+    </div>
+    <div class="loading-spinner"></div>
+  </div>
+
+  <!-- Login Screen -->
+  <div id="loginScreen" class="login-screen hidden">
+    <div class="login-card">
+      <div class="login-logo-wrap">
+        <img src="assets/logo.png" alt="โลโก้โครงการสังคมวิชาการครั้งที่ 6">
+      </div>
+      <div style="text-align:center;">
+        <span class="login-badge">Academic Society Project 6</span>
+      </div>
+      <h1 class="login-title">ระบบตรวจกระดาษคำตอบ OMR</h1>
+      <p class="login-subtitle">โครงการสังคมวิชาการครั้งที่ 6<br>สาขาวิชาสังคมศึกษา คณะครุศาสตร์ มหาวิทยาลัยราชภัฏสวนสุนันทา</p>
+
+      <div id="loginError" class="login-error hidden"></div>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="form-group">
+          <label class="form-label" for="loginUsername">ชื่อผู้ใช้ (Username)</label>
+          <input type="text" id="loginUsername" class="form-control" placeholder="กรอกชื่อผู้ใช้" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="loginPassword">รหัสผ่าน (Password)</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" class="form-control" placeholder="กรอกรหัสผ่าน" required>
+            <button type="button" id="togglePasswordBtn" class="password-toggle" aria-label="แสดงรหัสผ่าน">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; justify-content:space-between;">
+          <label class="form-check">
+            <input type="checkbox" id="loginRemember">
+            <span>จดจำการเข้าสู่ระบบ (Remember Me)</span>
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top:6px;">
+          เข้าสู่ระบบ SA6 OMR
+        </button>
+      </form>
+
+      <div class="login-footer">
+        สำหรับคณะกรรมการโครงการสังคมวิชาการครั้งที่ 6 เท่านั้น<br>
+        <span style="color:var(--red-primary); font-weight:600;">บัญชีเริ่มต้น: SA62026 / SA62026</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="appShell" class="app-shell hidden">
+    <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="SA6App.toggleSidebar(false)"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <img src="assets/logo.png" alt="SA6 Logo">
+        <div>
+          <div class="sidebar-brand-title">SA6 OMR Scanner</div>
+          <div class="sidebar-brand-sub">สังคมวิชาการครั้งที่ 6</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-nav="dashboard" onclick="SA6App.navigate('dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>แดชบอร์ดภาพรวม</span>
+        </button>
+        <button class="nav-item" data-nav="exams" onclick="SA6App.navigate('exams')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>ชุดข้อสอบและเฉลย</span>
+        </button>
+        <button class="nav-item" data-nav="designer" onclick="SA6App.navigate('designer')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          <span>ออกแบบกระดาษคำตอบ</span>
+        </button>
+        <button class="nav-item" data-nav="scanner" onclick="SA6App.navigate('scanner')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>สแกนตรวจกระดาษ</span>
+        </button>
+        <button class="nav-item" data-nav="students" onclick="SA6App.navigate('students')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>รายชื่อผู้เข้าสอบ</span>
+        </button>
+        <button class="nav-item" data-nav="reports" onclick="SA6App.navigate('reports')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>รายงานและวิเคราะห์</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="sidebar-user-avatar">SA</div>
+          <div style="min-width:0;">
+            <div id="sidebarUserLabel" style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">SA62026</div>
+            <div style="font-size:0.72rem; color:var(--gold-primary);">คณะกรรมการโครงการฯ</div>
+          </div>
+        </div>
+        <button class="btn btn-gold btn-sm btn-block" onclick="SA6App.logout()">ออกจากระบบ (Logout)</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" onclick="SA6App.toggleSidebar()" aria-label="เปิดเมนู">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 id="topbarTitle" class="topbar-title">แดชบอร์ดภาพรวม</h1>
+        </div>
+        <div class="topbar-right">
+          <button id="syncStatusPill" class="sync-pill local" onclick="SA6App.showSyncInfoModal()">
+            <span class="sync-dot"></span>
+            <span id="syncStatusText" class="sync-label-text">โหมด Local Demo</span>
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="SA6App.navigate('scanner')">เริ่มสแกน</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- Page: Dashboard -->
+        <section id="page-dashboard" class="page-section active">
+          <div class="hero-banner">
+            <div>
+              <h2>โครงการสังคมวิชาการครั้งที่ 6 (Academic Society Project 6)</h2>
+              <p>ระบบออกแบบ สแกน และตรวจทานกระดาษคำตอบ OMR ออนไลน์ • สาขาวิชาสังคมศึกษา คณะครุศาสตร์ มรภ.สวนสุนันทา</p>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-gold" onclick="SA6App.navigate('scanner')">เริ่มสแกนตรวจทันที</button>
+              <button class="btn btn-outline" style="background:rgba(255,255,255,0.12); color:#fff; border-color:#FACC15;" onclick="SA6Exams.openExamModal(); SA6App.navigate('exams');">+ สร้างชุดข้อสอบ</button>
+              <button class="btn btn-outline" style="background:rgba(255,255,255,0.12); color:#fff; border-color:#fff;" onclick="SA6App.navigate('designer')">ออกแบบกระดาษ</button>
+            </div>
+          </div>
+
+          <div class="grid grid-5" style="margin-bottom:18px;">
+            <div class="kpi-card">
+              <span class="kpi-label">ชุดข้อสอบทั้งหมด</span>
+              <span id="kpiExams" class="kpi-value">0</span>
+              <span class="kpi-sub">รองรับหลายชุด A/B/C/D</span>
+            </div>
+            <div class="kpi-card gold">
+              <span class="kpi-label">กระดาษที่ตรวจแล้ว</span>
+              <span id="kpiScanned" class="kpi-value">0</span>
+              <span id="kpiStudentsSub" class="kpi-sub">ในทะเบียน 0 คน</span>
+            </div>
+            <div class="kpi-card green">
+              <span class="kpi-label">คะแนนเฉลี่ยรวม</span>
+              <span id="kpiAvg" class="kpi-value">0%</span>
+              <span class="kpi-sub">อัปเดต Real-time</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">สูงสุด / ต่ำสุด</span>
+              <span id="kpiMaxMin" class="kpi-value">-</span>
+              <span class="kpi-sub">คะแนนดิบ</span>
+            </div>
+            <div class="kpi-card gold">
+              <span class="kpi-label">โหมดซิงก์ข้อมูล</span>
+              <span id="kpiSyncMode" class="kpi-value" style="font-size:1.2rem; margin-top:4px;">Local Demo</span>
+              <span class="kpi-sub" style="cursor:pointer; color:var(--red-primary);" onclick="SA6App.showSyncInfoModal()">ดูรายละเอียดการตั้งค่า</span>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">การกระจายช่วงคะแนนรวม</h3>
+              </div>
+              <div class="chart-box">
+                <canvas id="dashScoreChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">รายการสแกนล่าสุด (Real-time)</h3>
+                <button class="btn btn-sm btn-ghost" onclick="SA6App.navigate('reports')">ดูทั้งหมด</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>รหัสสอบ</th>
+                      <th>ชื่อ-สกุล</th>
+                      <th class="text-center">ชุด</th>
+                      <th class="text-right">คะแนน</th>
+                      <th class="text-right">%</th>
+                      <th class="text-center">เวลา</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashRecentBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page: Exams & Answer Keys -->
+        <section id="page-exams" class="page-section">
+          <div class="card" style="padding:14px 16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div>
+                <h3 class="card-title">รายการชุดข้อสอบทั้งหมด</h3>
+                <p class="card-subtitle">คลิกเลือกชุดข้อสอบเพื่อจัดการเฉลย Smart Paste หรือสแกนเฉลยจากกระดาษจริง</p>
+              </div>
+              <button class="btn btn-primary" onclick="SA6Exams.openExamModal()">+ สร้างชุดข้อสอบใหม่</button>
+            </div>
+          </div>
+          <div id="examsListContainer"></div>
+          <div id="examKeyEditorContainer"></div>
+        </section>
+
+        <!-- Page: Designer -->
+        <section id="page-designer" class="page-section">
+          <div class="designer-layout">
+            <div id="designerControlsContainer" class="designer-controls"></div>
+            <div class="designer-preview-pane">
+              <div style="font-family:var(--font-heading); font-size:0.88rem; color:#374151; font-weight:600;">
+                ตัวอย่างกระดาษคำตอบจริง (Live WYSIWYG Preview — พร้อม 4 จุดมาร์กเกอร์ &amp; QR Code)
+              </div>
+              <canvas id="sheetPreviewCanvas"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page: Scanner -->
+        <section id="page-scanner" class="page-section">
+          <div id="scannerPageContainer"></div>
+        </section>
+
+        <!-- Page: Students -->
+        <section id="page-students" class="page-section">
+          <div id="studentsPageContainer"></div>
+        </section>
+
+        <!-- Page: Reports -->
+        <section id="page-reports" class="page-section">
+          <div id="reportsPageContainer"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Bottom Navigation (Mobile One-Handed UX) -->
+    <nav class="bottom-nav">
+      <button class="bottom-nav-btn active" data-nav="dashboard" onclick="SA6App.navigate('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>หน้าหลัก</span>
+      </button>
+      <button class="bottom-nav-btn" data-nav="exams" onclick="SA6App.navigate('exams')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>เฉลย</span>
+      </button>
+      <button class="bottom-nav-btn scan-cta" data-nav="scanner" onclick="SA6App.navigate('scanner')">
+        <span class="scan-icon-circle">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </span>
+        <span>สแกน</span>
+      </button>
+      <button class="bottom-nav-btn" data-nav="students" onclick="SA6App.navigate('students')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span>รายชื่อ</span>
+      </button>
+      <button class="bottom-nav-btn" data-nav="reports" onclick="SA6App.navigate('reports')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>รายงาน</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Custom Modal -->
+  <div id="modalOverlay" class="modal-overlay" onclick="if(event.target===this) SA6UI.closeModal()">
+    <div id="modalBox" class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalTitle" class="modal-title"></h3>
+        <button type="button" class="modal-close" onclick="SA6UI.closeModal()" aria-label="ปิด">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Print Mount -->
+  <div id="printMount"></div>
+
+  <!-- App Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/exams.js"></script>
+  <script src="js/designer.js"></script>
+  <script src="js/omr-engine.js"></script>
+  <script src="js/scanner.js"></script>
+  <script src="js/students.js"></script>
+  <script src="js/reports.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

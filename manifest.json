@@ -1,0 +1,27 @@
+{
+  "name": "ระบบตรวจกระดาษคำตอบ OMR — สังคมวิชาการครั้งที่ 6",
+  "short_name": "SA6 OMR",
+  "description": "เว็บแอปพลิเคชันออกแบบ สแกน และวิเคราะห์ผลกระดาษคำตอบ OMR สำหรับโครงการสังคมวิชาการครั้งที่ 6 สาขาวิชาสังคมศึกษา คณะครุศาสตร์ มหาวิทยาลัยราชภัฏสวนสุนันทา",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#7B0018",
+  "theme_color": "#7B0018",
+  "lang": "th",
+  "categories": ["education", "utilities"],
+  "icons": [
+    {
+      "src": "assets/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
