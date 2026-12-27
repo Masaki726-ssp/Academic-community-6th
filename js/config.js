@@ -27,12 +27,12 @@ window.SA6_CONFIG = {
 
   // ตั้งค่า Firebase Firestore (วางค่าของคุณที่นี่เพื่อซิงก์ข้อมูลข้ามเครื่องแบบ Real-time)
   firebase: {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    storageBucket: '',
-    messagingSenderId: '',
-    appId: ''
+  apiKey: "AIzaSyDW3oNateJ-t627tNrl9hOuei-WxgxtL6A",
+  authDomain: "academic-social-project.firebaseapp.com",
+  projectId: "academic-social-project",
+  storageBucket: "academic-social-project.firebasestorage.app",
+  messagingSenderId: "794893063728",
+  appId: "1:794893063728:web:2ea6d2008e51ca48777ff5"
   },
 
   // รายชื่อ Collections บน Firestore
